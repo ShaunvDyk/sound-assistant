@@ -11,7 +11,7 @@
 :root{--bg:#0d1117;--card:#161b22;--card2:#1c232d;--line:#2a313c;--txt:#e8edf3;--mut:#8b97a6;--ok:#2ecc71;--warn:#f5b027;--bad:#ff4d4f;--idle:#4b5563;--acc:#5aa9ff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.app{max-width:1100px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(130px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.app{max-width:1100px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 header .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 h1{font-size:20px;margin:0 auto 0 0;letter-spacing:.2px}
 h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);margin:22px 0 8px}
@@ -45,12 +45,21 @@ select,input[type=text],input[type=number]{background:var(--card2);border:1px so
 .tip ol{margin:6px 0 4px;padding-left:22px}.tip li{margin:4px 0}.tip .do{font-weight:700;margin-top:6px}.tip .chk{color:var(--mut);font-size:15px;margin:6px 0}.tip.fixed{border-left-color:var(--ok);color:var(--ok)}.tip.fixed b{font-size:17px}.tip button.done{margin-top:8px;width:100%}
 .tip details{margin-top:6px;color:var(--mut);font-size:15px}
 .tip summary{cursor:pointer;padding:6px 0;color:var(--acc)}
+#progress{height:8px;background:var(--card2);border-radius:5px;overflow:hidden;margin-top:12px;display:none}
+#progress.on{display:block}#progress i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+#alert{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--bad);color:#fff;padding:12px 16px;border-radius:12px;font-weight:700;z-index:50;display:none;max-width:92%;text-align:center}
+.tip .num{font-size:12px;letter-spacing:1.2px;color:var(--acc);font-weight:700}
+.tip button.wide,#tips>button.wide{width:100%;margin-top:6px}
+#changes .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:6px}
+#changes .box b{display:block;margin-bottom:4px}
+#changes .better{color:var(--ok)}#changes .worse{color:var(--bad)}#changes .same{color:var(--mut)}
+#changes .note{color:var(--mut);font-size:14px;margin-top:6px}
 .none{color:var(--mut);padding:8px 2px}
 canvas{width:100%;height:230px;background:var(--card);border:1px solid var(--line);border-radius:16px;display:block}
 .legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--mut);font-size:13px;margin-top:6px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(13,17,23,.96);border-top:1px solid var(--line);padding:10px max(12px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.bar .primary{flex:1 1 220px;max-width:340px;font-size:19px}
+.bar .primary{flex:1 1 140px;max-width:320px;font-size:18px}
 .chip{display:inline-block;padding:2px 10px;border-radius:20px;background:var(--card2);border:1px solid var(--line);color:var(--mut);font-size:13px}
 .chip.on{color:var(--ok);border-color:var(--ok)}
 .demo{display:none;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -84,12 +93,15 @@ dialog small{color:var(--mut);display:block;margin-top:10px}
     </div>
   </header>
 
-  <section id="hero" class="hero"><div id="heroTitle">Tap “Start listening”</div><div id="heroSub">Advice only. You stay in control of the desk.</div></section>
+  <section id="hero" class="hero"><div id="heroTitle">Tap “Start listening”</div><div id="heroSub">Advice only. You stay in control of the desk.</div><div id="progress"><i></i></div></section>
+  <button id="placeBtn" class="ghost" style="margin-top:10px">📍 Where do I put the phone?</button>
 
+  <h2>Your fixes <span id="refChip" class="chip" style="text-transform:none;letter-spacing:0"></span></h2>
+  <div id="tips"><div class="none">Tap “Start listening”. The app listens for 10 seconds, then shows your fixes. They stay on screen until you tap “Check again”.</div></div>
+  <div id="changes"></div>
+
+  <h2>Live view (for information only, it moves)</h2>
   <section class="cards" id="cards"></section>
-
-  <h2>What to do <span id="refChip" class="chip" style="text-transform:none;letter-spacing:0"></span></h2>
-  <div id="tips"><div class="none">Nothing to show yet.</div></div>
 
   <h2>Sound balance</h2>
   <canvas id="cv"></canvas>
@@ -99,10 +111,23 @@ dialog small{color:var(--mut);display:block;margin-top:10px}
 
 <div class="bar">
   <button id="startBtn" class="primary">▶ Start listening</button>
-  <button id="refBtn">★ Save as “sounds great”</button>
-  <button id="calBtn">Calibrate loudness</button>
+  <button id="checkBtn" class="primary" style="display:none">⟳ Check again</button>
 </div>
 <div id="toast"></div>
+<div id="alert"></div>
+<dialog id="placeDlg">
+  <h3>Where to put the phone</h3>
+  <ol>
+    <li><b>In the audience area:</b> middle of the room, about two-thirds back from the stage, at ear height, screen up. That is what people hear.</li>
+    <li><b>Not next to a stage mic.</b> It causes feedback and tells you the wrong thing.</li>
+    <li><b>Not right beside a speaker.</b> It is too loud there and the phone mic distorts.</li>
+    <li><b>The sound desk is fine</b> only if the desk sits in the middle of the room, not under a balcony or in a corner.</li>
+    <li><b>Same spot every check.</b> Put it down and leave it, so “before” and “after” are fair.</li>
+    <li><b>Same sound every check.</b> Keep the same song section, or the speaker talking, and make sure the channel you adjusted is playing.</li>
+    <li>If the Input light says <b>Clipping</b>, move the phone further back.</li>
+  </ol>
+  <div class="btns"><button id="placeClose" class="primary">Got it</button></div>
+</dialog>
 
 <dialog id="settings">
   <h3>Settings</h3>
@@ -119,8 +144,11 @@ dialog small{color:var(--mut);display:block;margin-top:10px}
     <button id="resetCal">Forget loudness calibration</button>
   </div>
   <div class="btns" style="justify-content:flex-start">
+    <button id="refBtn">★ Save current sound as “sounds great”</button>
+    <button id="calBtn">Calibrate loudness</button>
     <button id="fileBtn">Analyse a recording (no mic needed)</button>
     <button id="micHelpBtn">Microphone help</button>
+    <button id="placeBtn2">Where to put the phone</button>
     <button id="demoBtn">Try demo</button>
   </div>
   <small>Tip: the tablet mic is fine for tone and feedback. For the best picture, feed a mix output from the desk into a USB audio interface and pick it above. Turn the interface gain so the peaks sit around the middle of its range.</small>
@@ -200,8 +228,8 @@ function fillRooms(){ $('#room').innerHTML = store.rooms.map((r,i)=>`<option val
 function fillMode(){ document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on', b.dataset.m===store.mode)); }
 function refChip(){ const has = room().refs && room().refs[store.mode]; const c=$('#refChip'); c.textContent = has ? '★ using this room’s saved sound' : 'using standard targets'; c.classList.toggle('on', !!has); }
 fillRooms(); fillMode(); refChip();
-$('#room').onchange = e => { store.room = +e.target.value; save(); resetAnalysis(); TS.clear(); tipSig=''; refChip(); };
-document.querySelectorAll('#mode button').forEach(b => b.onclick = () => { store.mode = b.dataset.m; save(); fillMode(); refChip(); resetAnalysis(); });
+$('#room').onchange = e => { store.room = +e.target.value; save(); S.report = null; S.prevReport = null; resetAnalysis(); refChip(); };
+document.querySelectorAll('#mode button').forEach(b => b.onclick = () => { store.mode = b.dataset.m; save(); fillMode(); refChip(); S.report = null; S.prevReport = null; resetAnalysis(); });
 
 /* ---------- audio start/stop ---------- */
 async function listDevices(){
@@ -218,7 +246,7 @@ async function start(demo, file){
   S.ctx = new AC({latencyHint:'interactive'});
   try { await S.ctx.resume(); } catch(e) {}
   S.an = S.ctx.createAnalyser(); S.an.fftSize = 8192; S.an.smoothingTimeConstant = 0; S.an.minDecibels = -140; S.an.maxDecibels = 0;
-  S.demo = !!demo; S.file = file ? file.name : null;
+  S.demo = !!demo; S.file = file ? file.name : null; S.procWarn = '';
   if (file) { try { await buildFile(file); } catch(e) { micHelp('filefail'); S.ctx.close(); S.ctx=null; return; } }
   else if (demo) buildDemo();
   else {
@@ -231,6 +259,7 @@ async function start(demo, file){
       catch(e) { if (store.device) S.stream = await navigator.mediaDevices.getUserMedia({audio: base}); else throw e; }
     } catch(e) { micHelp(e && e.name); S.ctx.close(); S.ctx=null; return; }
     S.ctx.createMediaStreamSource(S.stream).connect(S.an);
+    try { const st = S.stream.getAudioTracks()[0].getSettings(); S.procWarn = (st.autoGainControl || st.noiseSuppression || st.echoCancellation) ? 'Heads-up: this phone is applying its own audio processing (auto-gain or noise reduction). That can hide small changes. A USB interface from the desk avoids this.' : ''; } catch(e) { S.procWarn = ''; }
     listDevices();
   }
   S.binHz = S.ctx.sampleRate / S.an.fftSize;
@@ -239,7 +268,7 @@ async function start(demo, file){
   S.bandScale = BANDS.map((fc,i) => (fc*w) / ((S.bandBins[i][1]-S.bandBins[i][0]) * S.binHz));
   resetAnalysis();
   S.running = true; lastProc = 0;
-  $('#startBtn').textContent = '■ Stop'; $('#startBtn').classList.add('on');
+  $('#startBtn').textContent = '■ Stop'; $('#startBtn').classList.add('on'); $('#checkBtn').style.display = '';
   $('#demoRow').classList.toggle('show', S.demo);
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
@@ -250,15 +279,20 @@ function stop(){
   if (S.ctx) { try { S.ctx.close(); } catch(e) {} S.ctx = null; }
   $('#startBtn').textContent = '▶ Start listening'; $('#startBtn').classList.remove('on');
   $('#demoRow').classList.remove('show');
+  S.report = null; S.prevReport = null; S.rep = null; $('#progress').classList.remove('on'); $('#checkBtn').style.display = 'none'; $('#alert').style.display = 'none';
+  $('#tips').innerHTML = '<div class="none">Tap “Start listening”. The app listens for 10 seconds, then shows your fixes. They stay on screen until you tap “Check again”.</div>'; $('#changes').innerHTML = '';
   setHero('idle','Stopped','Tap “Start listening” when the band or speaker is going.');
   CARDS.forEach(([k])=>setCard(k,'','–',''));
 }
 function resetAnalysis(){
-  TS.clear(); tipSig = '';
+  startCollect();
   S.slowPow.fill(0); S.activeTime = 0; S.peaks = []; S.lastClip = -99; S.fb = null;
   const n = spec.length; S.persist = new Float32Array(n); S.startLvl = new Float32Array(n);
 }
 $('#startBtn').onclick = () => S.running ? stop() : start(false);
+$('#checkBtn').onclick = () => checkAgain();
+$('#placeBtn').onclick = () => $('#placeDlg').showModal();
+$('#placeClose').onclick = () => $('#placeDlg').close();
 
 /* ---------- demo signal ---------- */
 function buildDemo(){
@@ -318,6 +352,7 @@ function micHelp(kind){
   if (!$('#micDlg').open) $('#micDlg').showModal();
 }
 function setScenario(s){
+  if (S.report) S.prevReport = S.report;
   S.scenario = s; const n = S.demoNodes; if (!n) return;
   document.querySelectorAll('#demoRow button').forEach(b=>b.classList.toggle('on', b.dataset.s===s));
   const sermon = store.mode === 'sermon', t = S.ctx.currentTime;
@@ -358,12 +393,18 @@ function process(now){
   for (let b=0;b<NB;b++){
     const [lo,hi] = S.bandBins[b]; let p=0; for (let k=lo;k<hi;k++) p += Math.pow(10, spec[k]/10);
     p *= S.bandScale[b];
+    if (active && S.rep && S.rep.collecting) S.rep.pow[b] += p*dt;
     const db = db10(p);
     S.dispDb[b] = S.dispDb[b] < -110 ? db : S.dispDb[b] + (db - S.dispDb[b]) * fa;
     if (active) S.slowPow[b] = S.slowPow[b] === 0 ? p : S.slowPow[b] + (p - S.slowPow[b]) * sa;
   }
   if (active) S.activeTime += dt;
   detectFeedback(dt, active);
+  if (active && S.rep && S.rep.collecting) {
+    const R = S.rep; R.t += dt; R.loudPw += pw*dt; R.peak = Math.max(R.peak, pkDb); if (pkDb > -1) R.clip = true;
+    if (S.fb && S.fb.sec >= .8 && (!R.fb || S.fb.rising > R.fb.rising)) R.fb = {...S.fb};
+    if (R.t >= LISTEN_S) finalizeReport();
+  }
   if (now - (process.ui||0) > 150) { process.ui = now; updateUI(active); }
 }
 
@@ -445,16 +486,16 @@ function hpfSteps(hz){
     `Switch the high-pass filter (low cut) ON and set it to about ${hz} Hz.`
   ];
 }
-const CHECK_TONE = 'Wait about 10 seconds and watch the Tone light. If it is still amber, go another 1–2 dB (never more than 6 dB in total).';
+const CHECK_TONE = 'Then tap Check again. If it still needs fixing, go another 1–2 dB (never more than 6 dB in total).';
 function fixFor(k, pos, absDev, mode, sev){
   const n = clamp(Math.round(absDev*.6), 2, 5), sermon = mode === 'sermon';
   const busy = sermon ? 'the speaker’s microphone channel' : 'the busiest channel (acoustic guitar, keys or the main vocal), or the main LR mix on the far right';
   const loud = sermon ? 'the speaker’s microphone channel' : 'the channel that sounds brightest (overheads/cymbals, electric guitar or the lead vocal)';
   const F = {
-    'low+': sermon ? {title:'Rumble or boom in the voice', steps:hpfSteps(120), check:'Wait about 10 seconds and watch the Tone light.'}
+    'low+': sermon ? {title:'Rumble or boom in the voice', steps:hpfSteps(120), check:'Then tap Check again.'}
                    : {title:'Too much bass: it sounds boomy', steps:['Pull the bass guitar fader down about 2 dB.','If it is still boomy, pull the kick drum down about 2 dB.','Check the subs are not turned up too high on the amplifier or speaker processor.'], check:CHECK_TONE},
     'low+n': 0,
-    'low-': sermon ? {title:'Voice may sound thin', steps:hpfSteps(80), check:'Wait about 10 seconds and listen to how the voice sounds.'}
+    'low-': sermon ? {title:'Voice may sound thin', steps:hpfSteps(80), check:'Then tap Check again and listen to how the voice sounds.'}
                    : {title:'Weak low end', steps:['Push the kick drum fader up about 2 dB.','Then push the bass guitar fader up about 2 dB.','Check the subs are switched on and not muted.'], check:CHECK_TONE},
     'mud+': {title:'Muddy: too much low-mid', steps:eqSteps({m32:'LO MID'}, '300 Hz', 'cut', n, busy), check:CHECK_TONE},
     'mud-': {title:'Thin or hollow sound', steps:eqSteps({m32:'LO MID'}, '300 Hz', 'boost', Math.min(n,3), sermon?'the speaker’s microphone channel':'the main vocal or keys channel'), check:CHECK_TONE},
@@ -466,77 +507,47 @@ function fixFor(k, pos, absDev, mode, sev){
   return F[k+(pos?'+':'-')];
 }
 
-/* ----- keep tips steady: show after a few seconds, hold, then mark fixed ----- */
-const TS = new Map();
-function stabilise(cands){
-  const t = S.now, seen = new Set();
-  for (const c of cands){
-    seen.add(c.id); let st = TS.get(c.id);
-    if (!st) { st = {first:t, shownAt:null, data:c, last:t}; TS.set(c.id, st); }
-    st.last = t;
-    if (st.shownAt == null) st.data = c;
-    else if (c.sev !== st.data.sev || (c.amt != null && st.data.amt != null && Math.abs(c.amt-st.data.amt) >= 2)) st.data = c;
-    if (st.shownAt == null && t - st.first >= (c.urgent ? 0 : 4)) st.shownAt = t;
-  }
-  for (const [id, st] of TS) if (!seen.has(id)) {
-    const gone = t - st.last;
-    if (st.shownAt == null ? gone > 1 : gone > (st.data.urgent ? 3 : 8)) TS.delete(id);
-  }
-  const shown = [...TS.values()].filter(x => x.shownAt != null);
-  shown.sort((a,b) => (b.data.urgent?1:0)-(a.data.urgent?1:0) || a.shownAt-b.shownAt);
-  return shown.map(x => ({...x.data, resolved: t - x.last > 1.5}));
+/* ----- listen 10 s, then show a fixed report ----- */
+const LISTEN_S = 10;
+const LABEL = {low:'Bass', mud:'Muddiness (low-mid)', pres:'Clarity (presence)', air:'Sparkle (top end)'};
+function startCollect(){
+  S.report = null;
+  S.rep = {collecting:true, pow:new Float64Array(NB), t:0, loudPw:0, peak:-120, clip:false, fb:null};
+  $('#tips').innerHTML = '<div class="none">Listening… keep the music or speaker going. Please don’t change anything until the report appears.</div>';
+  $('#changes').innerHTML = S.procWarn ? `<div class="box"><div class="note">${esc(S.procWarn)}</div></div>` : '';
+  $('#progress').classList.add('on'); $('#progress i').style.width = '0%';
+  setHero('idle','Listening…','Keep the music or speaker going.');
 }
-let tipSig = '';
-function renderTips(list, msg){
-  const sig = JSON.stringify(list.map(t=>[t.id,t.sev,t.title,t.steps,t.resolved,t.why])) + msg;
-  if (sig === tipSig) return; tipSig = sig;
-  if (!list.length) { $('#tips').innerHTML = `<div class="none">${esc(msg)}</div>`; return; }
-  $('#tips').innerHTML = list.slice(0,3).map(t => t.resolved
-    ? `<div class="tip fixed"><b>✓ ${esc(t.title)}: looks fixed</b></div>`
-    : `<div class="tip ${t.sev===2?'bad':''}"><b>${esc(t.title)}</b><div class="do">Do this:</div><ol>${t.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p class="chk">${esc(t.check||'')}</p><details><summary>Why am I seeing this?</summary>${esc(t.why)}</details><button class="done" data-id="${esc(t.id)}">✓ I’ve done this, check again</button></div>`).join('')
-    + (list.length > 3 ? `<div class="none">+${list.length-3} more. Fix these first.</div>` : '');
-  document.querySelectorAll('.tip .done').forEach(b => b.onclick = () => { resetAnalysis(); TS.clear(); tipSig=''; toast('Re-checking. Give it about 10 seconds.'); });
-}
+function checkAgain(){ if (!S.running) { toast('Tap Start listening first.'); return; } if (S.report) S.prevReport = S.report; resetAnalysis(); }
 
-function updateUI(active){
-  const cands = []; const add = o => cands.push(o);
-  const mode = store.mode;
+function evaluate(inp){
+  const cards = [], cands = [], add = o => cands.push(o), mode = store.mode;
+  const {idle, ready, maxPk, clipping, emaDb, dev, fb} = inp;
   /* input */
-  const maxPk = S.peaks.length ? Math.max(...S.peaks.map(p=>p[1])) : -120;
-  const clipping = S.now - S.lastClip < 3;
-  if (!active && S.activeTime === 0) setCard('input','', 'No signal','Waiting for sound');
-  else if (clipping) { setCard('input','bad','Clipping','Peaks at the limit');
-    add({id:'clip',sev:2,urgent:true,title:'The sound going into the app is too loud',steps:['Turn the volume/gain knob on the USB audio interface down about a quarter turn.','Using the tablet mic? Move the tablet further from the speakers.','Glance at the desk meters too, and make sure nothing is in the red.'],check:'Wait a few seconds. The Input light should turn green.',why:'The loudest peaks reached the maximum the app can measure, so readings are distorted.'}); }
-  else if (maxPk < -42) { setCard('input','warn','Too quiet', Math.round(maxPk)+' dB peak');
-    add({id:'quiet',sev:1,title:'The sound going into the app is too quiet',steps:['Turn the volume/gain knob on the USB audio interface up about a quarter turn.','Using the tablet mic? Move the tablet closer to the middle of the room.'],check:'Wait a few seconds. The Input light should turn green.',why:'The loudest peak in the last 8 seconds was only '+Math.round(maxPk)+' dBFS, so readings would be unreliable.'}); }
-  else setCard('input','ok','Good', Math.round(maxPk)+' dB peak');
-
+  if (idle) cards.push(['input','', 'No signal','Waiting for sound']);
+  else if (clipping) { cards.push(['input','bad','Clipping','Peaks at the limit']);
+    add({id:'clip',sev:2,urgent:true,title:'The sound going into the app is too loud',steps:['Move the phone further from the speakers.','Using a USB audio interface? Turn its gain/volume knob down about a quarter turn.','Glance at the desk meters too, and make sure nothing is in the red.'],check:'Tap Check again. The Input light should turn green.',why:'The loudest peaks reached the maximum the app can measure, so readings are distorted.'}); }
+  else if (maxPk < -42) { cards.push(['input','warn','Too quiet', Math.round(maxPk)+' dB peak']);
+    add({id:'quiet',sev:1,title:'The sound going into the app is too quiet',steps:['Move the phone closer to the middle of the room.','Using a USB audio interface? Turn its gain/volume knob up about a quarter turn.'],check:'Tap Check again. The Input light should turn green.',why:'The loudest peak was only '+Math.round(maxPk)+' dBFS, so readings would be unreliable.'}); }
+  else cards.push(['input','ok','Good', Math.round(maxPk)+' dB peak']);
   /* loudness */
-  const emaDb = db10(S.emaPw), off = room().offset, R = SPL[mode], limit = room().limit || 100;
-  if (!active && S.activeTime === 0) setCard('loud','','–','');
-  else if (off == null) setCard('loud','', Math.round(emaDb)+' dB','Not calibrated: tap Calibrate');
+  const off = room().offset, R = SPL[mode], limit = room().limit || 100;
+  if (idle) cards.push(['loud','','–','']);
+  else if (off == null) cards.push(['loud','', Math.round(emaDb)+' dB','Not calibrated: tap Calibrate']);
   else {
     const spl = emaDb + off; let st = 'ok', lab = 'In range';
-    if (spl > limit) { st='bad'; lab='Too loud'; const n=Math.max(2,Math.round(spl-R.hi)); add({id:'loud-bad',sev:2,urgent:true,amt:n,title:'Too loud',steps:['Pull the MAIN (master) fader down by about '+n+' dB.','Do it in small steps and check the Loudness light.'],check:'Wait about 10 seconds. The Loudness light should turn green.',why:'Estimated '+Math.round(spl)+' dB SPL against the limit of '+limit+' dB set for this room.'}); }
-    else if (spl > R.hi) { st='warn'; lab='Loud'; add({id:'loud-hi',sev:1,title:'Getting loud',steps:['Pull the MAIN (master) fader down by 1–3 dB if people look uncomfortable.'],check:'Wait about 10 seconds and check the Loudness light.',why:'Estimated '+Math.round(spl)+' dB SPL. The comfortable range for '+(mode==='sermon'?'speaking':'worship')+' is about '+R.lo+'–'+R.hi+' dB.'}); }
-    else if (spl < R.lo) { st='warn'; lab='Quiet'; add({id:'loud-lo',sev:1,title:'Quite quiet for this mode',steps:['If people at the back cannot hear, push the MAIN (master) fader up by 1–3 dB.'],check:'Wait about 10 seconds and check the Loudness light.',why:'Estimated '+Math.round(spl)+' dB SPL. The usual range here is '+R.lo+'–'+R.hi+' dB.'}); }
-    setCard('loud', st, lab, '≈ '+Math.round(spl)+' dB SPL');
+    if (spl > limit) { st='bad'; lab='Too loud'; const n=Math.max(2,Math.round(spl-R.hi)); add({id:'loud-bad',sev:2,amt:n,title:'Too loud',steps:['Pull the MAIN (master) fader down by about '+n+' dB.','Do it in small steps.'],check:'Tap Check again. The Loudness light should turn green.',why:'Estimated '+Math.round(spl)+' dB SPL against the limit of '+limit+' dB set for this room.'}); }
+    else if (spl > R.hi) { st='warn'; lab='Loud'; add({id:'loud-hi',sev:1,title:'Getting loud',steps:['Pull the MAIN (master) fader down by 1–3 dB if people look uncomfortable.'],check:'Tap Check again afterwards.',why:'Estimated '+Math.round(spl)+' dB SPL. The comfortable range for '+(mode==='sermon'?'speaking':'worship')+' is about '+R.lo+'–'+R.hi+' dB.'}); }
+    else if (spl < R.lo) { st='warn'; lab='Quiet'; add({id:'loud-lo',sev:1,title:'Quite quiet for this mode',steps:['If people at the back cannot hear, push the MAIN (master) fader up by 1–3 dB.'],check:'Tap Check again afterwards.',why:'Estimated '+Math.round(spl)+' dB SPL. The usual range here is '+R.lo+'–'+R.hi+' dB.'}); }
+    cards.push(['loud', st, lab, '≈ '+Math.round(spl)+' dB SPL']);
   }
-
   /* tone + clarity */
-  const ready = S.activeTime >= 6;
-  if (!ready) {
-    const left = Math.max(0, Math.ceil(6 - S.activeTime));
-    const msg = S.activeTime === 0 ? 'Waiting for sound' : 'Listening… '+left+'s';
-    setCard('tone','', 'Listening', msg); setCard('clarity','', 'Listening', msg);
+  if (!ready || !dev) {
+    const msg = idle ? 'Waiting for sound' : 'Listening…';
+    cards.push(['tone','', 'Listening', msg], ['clarity','', 'Listening', msg]);
   } else {
-    const tgt = targetRel(), rel = relSlow(), dev = regionDevs(rel, tgt);
-    let worst = 0, worstName = '';
-    const found = [];
-    for (const k of Object.keys(REGIONS)) {
-      const a = Math.abs(dev[k]), [t1,t2] = TOL[k]; const sev = a >= t2 ? 2 : a >= t1 ? 1 : 0;
-      if (sev) found.push([sev,a,k]);
-    }
+    let worst = 0, worstName = ''; const found = [];
+    for (const k of Object.keys(REGIONS)) { const a = Math.abs(dev[k]), [t1,t2] = TOL[k]; const sev = a >= t2 ? 2 : a >= t1 ? 1 : 0; if (sev) found.push([sev,a,k]); }
     found.sort((x,y)=>y[0]-x[0] || y[1]-x[1]);
     found.forEach(([sev,a,k]) => {
       const pos = dev[k] > 0, f = fixFor(k, pos, a, mode, sev); if (!f || !f.steps) return;
@@ -544,31 +555,82 @@ function updateUI(active){
         why:'Measured '+a.toFixed(1)+' dB '+(pos?'above':'below')+' the '+(room().refs&&room().refs[mode]?'saved “sounds great” balance':'standard '+mode+' target')+' in this part of the sound.'});
     });
     if (found.length) { worst = found[0][0]; const f0 = fixFor(found[0][2], dev[found[0][2]]>0, found[0][1], mode, worst); worstName = f0 ? f0.title : ''; }
-    setCard('tone', SEV[worst], worst===0?'Balanced':worst===1?'Needs a tweak':'Off balance', worst===0?'Tone looks right':worstName);
-    const cv = dev.pres - dev.mud, c1 = mode==='sermon'?-4:-5, c2 = mode==='sermon'?-7:-9;
-    const cs = cv < c2 ? 2 : cv < c1 ? 1 : 0;
-    setCard('clarity', SEV[cs], cs===0?'Clear':cs===1?'A bit cloudy':'Cloudy', cs===0?(mode==='sermon'?'Words are easy to follow':'Vocals sit well'):'Low-mid is masking the voice');
+    cards.push(['tone', SEV[worst], worst===0?'Balanced':worst===1?'Needs a tweak':'Off balance', worst===0?'Tone looks right':worstName]);
+    const cv = dev.pres - dev.mud, c1 = mode==='sermon'?-4:-5, c2 = mode==='sermon'?-7:-9; const cs = cv < c2 ? 2 : cv < c1 ? 1 : 0;
+    cards.push(['clarity', SEV[cs], cs===0?'Clear':cs===1?'A bit cloudy':'Cloudy', cs===0?(mode==='sermon'?'Words are easy to follow':'Vocals sit well'):'Low-mid is masking the voice']);
   }
-
   /* feedback */
-  const fb = S.fb;
-  if (!active) setCard('fb','', '–','');
-  else if (!fb) setCard('fb','ok','Clear','No ringing heard');
+  if (idle) cards.push(['fb','', '–','']);
+  else if (!fb) cards.push(['fb','ok','Clear','No ringing heard']);
   else if (fb.rising > 5 && fb.sec >= 1) {
-    setCard('fb','bad','Feedback!','Building near '+fmtF(fb.freq));
-    add({id:'fb',sev:2,urgent:true,title:'Feedback building at about '+fmtF(fb.freq),steps:['Pull down the fader of the open microphone closest to a speaker or monitor. Do it now.','If the ringing stops, bring that fader back up slowly, only as far as it stays clean.','Then open that channel’s EQ, set a narrow band to about '+fmtF(fb.freq)+' and turn it DOWN 3–6 dB.'],check:'The Feedback light should go green within a few seconds.',why:'A single tone near '+fmtF(fb.freq)+' has grown by '+fb.rising.toFixed(0)+' dB in '+fb.sec.toFixed(1)+' s.'});
+    cards.push(['fb','bad','Feedback!','Building near '+fmtF(fb.freq)]);
+    add({id:'fb',sev:2,urgent:true,title:'Feedback building at about '+fmtF(fb.freq),steps:['Pull down the fader of the open microphone closest to a speaker or monitor. Do it now.','If the ringing stops, bring that fader back up slowly, only as far as it stays clean.','Then open that channel’s EQ, set a narrow band to about '+fmtF(fb.freq)+' and turn it DOWN 3–6 dB.'],check:'Tap Check again afterwards.',why:'A single tone near '+fmtF(fb.freq)+' has grown by '+fb.rising.toFixed(0)+' dB in '+fb.sec.toFixed(1)+' s.'});
   } else {
-    setCard('fb','warn','Ringing?','Possible at '+fmtF(fb.freq));
+    cards.push(['fb','warn','Ringing?','Possible at '+fmtF(fb.freq)]);
     add({id:'fb',sev:1,urgent:true,title:'Possible ringing at about '+fmtF(fb.freq),steps:['Look at which open microphone is closest to a speaker or monitor.','If the ringing grows, pull that fader down and turn a narrow EQ band at about '+fmtF(fb.freq)+' DOWN 3 dB on that channel.'],check:'If it fades away by itself, it was probably a held musical note.',why:'A steady single tone near '+fmtF(fb.freq)+' has lasted '+fb.sec.toFixed(1)+' s.'});
   }
+  return {cards, cands};
+}
 
-  /* steady tips + hero */
-  const list = stabilise(cands), live = list.filter(t=>!t.resolved);
-  renderTips(list, (!active&&S.activeTime===0)?'Waiting for sound…':ready?'Nothing to fix right now. 👍':'Listening… give it a few seconds.');
-  if (!active && S.activeTime === 0) setHero('idle','Waiting for sound','Start the music, or have someone speak at normal level.');
-  else if (!ready && !live.length) setHero('idle','Listening…','Getting a read on the room (about 6 seconds).');
-  else if (!live.length) setHero('ok','Sounding good','Keep an eye on the lights.');
-  else setHero(live.some(t=>t.sev===2)?'bad':'warn', live.length===1?'1 thing to fix':live.length+' things to fix', live[0].title+'.');
+function finalizeReport(){
+  const R = S.rep; R.collecting = false; $('#progress').classList.remove('on');
+  const avg = Array.from(R.pow, v => db10(v / R.t)), r0 = mean(avg.slice(11,16));
+  const dev = regionDevs(avg.map(x=>x-r0), targetRel());
+  const emaDb = db10(R.loudPw / R.t);
+  const ev = evaluate({idle:false, ready:true, maxPk:R.peak, clipping:R.clip, emaDb, dev, fb:R.fb});
+  const cands = ev.cands.sort((a,b) => (b.urgent?1:0)-(a.urgent?1:0) || b.sev-a.sev || (b.amt||0)-(a.amt||0));
+  S.report = {dev, emaDb, cands, spl: room().offset == null ? null : emaDb + room().offset};
+  renderReport(S.report);
+}
+function renderReport(rp){
+  const list = rp.cands.slice(0,3);
+  if (!list.length) {
+    $('#tips').innerHTML = '<div class="tip fixed"><b>✓ Nothing to fix. It sounds good.</b></div><button class="primary wide" id="againInline">⟳ Check again</button>';
+    setHero('ok','Sounding good ✔','No fixes needed. Tap Check again any time.');
+  } else {
+    $('#tips').innerHTML = list.map((t,i) => `<div class="tip ${t.sev===2?'bad':''}"><div class="num">FIX ${i+1}</div><b>${esc(t.title)}</b><div class="do">Do this:</div><ol>${t.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p class="chk">${esc(t.check||'')}</p><details><summary>Why am I seeing this?</summary>${esc(t.why)}</details></div>`).join('')
+      + (rp.cands.length > 3 ? `<div class="none">+${rp.cands.length-3} more. Do these first.</div>` : '')
+      + '<button class="primary wide" id="againInline">⟳ I’ve made the change, check again</button>';
+    setHero(list.some(t=>t.sev===2)?'bad':'warn', list.length===1?'1 thing to fix':list.length+' things to fix', 'Do Fix 1 first, then tap Check again. These steps stay put.');
+  }
+  $('#againInline').onclick = checkAgain;
+  /* what changed */
+  let h = '';
+  const pv = S.prevReport;
+  if (pv && pv.dev) {
+    const fm = v => (v>0?'+':'')+v.toFixed(1), lines = []; let better = 0, worse = 0;
+    for (const k of Object.keys(LABEL)) {
+      const a = pv.dev[k], b = rp.dev[k]; if (Math.max(Math.abs(a),Math.abs(b)) < 2) continue;
+      const d = Math.abs(b) - Math.abs(a); let cls='same', txt='no real change';
+      if (d < -.8) { cls='better'; txt='better ✓'; better++; } else if (d > .8) { cls='worse'; txt='worse ✗'; worse++; }
+      lines.push(`<div class="${cls}">${LABEL[k]}: ${fm(a)} → ${fm(b)} dB from target, ${txt}</div>`);
+    }
+    if (pv.spl != null && rp.spl != null) lines.push(`<div class="same">Loudness: about ${Math.round(pv.spl)} → ${Math.round(rp.spl)} dB</div>`);
+    const sum = !lines.length ? 'Everything is within target.' : worse ? 'Something got worse. Undo your last change and check again.' : better ? 'That helped. Keep going with the next fix if there is one.' : 'No clear change. Make sure the channel you adjusted was playing in both checks and the phone did not move. A 1–2 dB change on one channel is small and may not show.';
+    h += `<div class="box"><b>What changed since the last check</b>${lines.join('')}<div class="note">${sum}</div></div>`;
+  }
+  if (S.procWarn) h += `<div class="box"><div class="note">${esc(S.procWarn)}</div></div>`;
+  $('#changes').innerHTML = h;
+}
+
+let alertUntil = 0;
+function updateUI(active){
+  const idle = !active && S.activeTime === 0, ready = S.activeTime >= 6;
+  const maxPk = S.peaks.length ? Math.max(...S.peaks.map(p=>p[1])) : -120;
+  const dev = ready ? regionDevs(relSlow(), targetRel()) : null;
+  const emaDb = db10(S.emaPw);
+  const ev = evaluate({idle, ready, maxPk, clipping: S.now - S.lastClip < 3, emaDb, dev, fb: active ? S.fb : null});
+  ev.cards.forEach(c => setCard(...c));
+  /* urgent alert: floats on top, does not move the page */
+  const urgent = ev.cands.find(c => c.urgent);
+  if (urgent) { $('#alert').textContent = urgent.id==='fb' ? '⚠ '+urgent.title+'. Pull the nearest open mic down now.' : '⚠ '+urgent.title; alertUntil = S.now + 4; }
+  $('#alert').style.display = S.now < alertUntil ? 'block' : 'none';
+  /* progress while listening */
+  if (S.rep && S.rep.collecting) {
+    const left = Math.max(0, Math.ceil(LISTEN_S - S.rep.t));
+    $('#progress i').style.width = Math.min(100, S.rep.t/LISTEN_S*100)+'%';
+    setHero('idle', idle ? 'Waiting for sound' : 'Listening… '+left+' s', idle ? 'Start the music, or have someone speak at normal level.' : 'Keep the music or speaker going. Hold off changing anything until the fixes appear.');
+  }
   if ($('#calDlg').open) $('#calLive').textContent = 'Input: '+Math.round(emaDb)+' dBFS';
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -607,21 +669,22 @@ $('#closeSet').onclick = () => {
   const nd = $('#dev').value; const changed = nd !== (store.device||''); store.device = nd; save(); fillRooms(); dlg('#settings').close();
   if (changed && S.running && !S.demo && !S.file) start(false);
 };
-$('#resetRef').onclick = () => { delete room().refs[store.mode]; save(); refChip(); toast('Back to the standard '+store.mode+' target.'); };
+$('#resetRef').onclick = () => { delete room().refs[store.mode]; save(); refChip(); S.prevReport = null; toast('Back to the standard '+store.mode+' target.'); };
 $('#resetCal').onclick = () => { room().offset = null; save(); toast('Loudness calibration cleared.'); };
 $('#fileBtn').onclick = () => { dlg('#settings').close(); $('#fileIn').click(); };
 $('#micFile').onclick = () => { dlg('#micDlg').close(); $('#fileIn').click(); };
 $('#fileIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) start(false, f); };
+$('#placeBtn2').onclick = () => { dlg('#settings').close(); $('#placeDlg').showModal(); };
 $('#micHelpBtn').onclick = () => { dlg('#settings').close(); micHelp(window.isSecureContext && location.protocol.startsWith('http') ? 'NotAllowedError' : 'insecure'); };
 $('#micRetry').onclick = () => { dlg('#micDlg').close(); start(false); };
 $('#micDemo').onclick = () => { dlg('#micDlg').close(); start(true); };
 $('#micClose').onclick = () => dlg('#micDlg').close();
 $('#demoBtn').onclick = () => { dlg('#settings').close(); start(true); };
-$('#refBtn').onclick = () => {
+$('#refBtn').onclick = () => { dlg('#settings').close();
   if (!S.running || S.activeTime < 10) { toast('Listen for at least 10 seconds of good sound first.'); return; }
   room().refs[store.mode] = relSlow().map(x=>+x.toFixed(2)); save(); refChip(); toast('Saved. Tips now compare against this sound.');
 };
-$('#calBtn').onclick = () => { if (!S.running) { toast('Start listening first, then calibrate.'); return; } $('#calVal').value = ''; dlg('#calDlg').showModal(); };
+$('#calBtn').onclick = () => { dlg('#settings').close(); if (!S.running) { toast('Start listening first, then calibrate.'); return; } $('#calVal').value = ''; dlg('#calDlg').showModal(); };
 $('#calCancel').onclick = () => dlg('#calDlg').close();
 $('#calOk').onclick = () => { const v = +$('#calVal').value; if (!v) return; room().offset = v - db10(S.emaPw); save(); dlg('#calDlg').close(); toast('Loudness calibrated for '+room().name+'.'); };
 
