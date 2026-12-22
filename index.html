@@ -579,10 +579,20 @@ function finalizeReport(){
   const emaDb = db10(R.loudPw / R.t);
   const ev = evaluate({idle:false, ready:true, maxPk:R.peak, clipping:R.clip, emaDb, dev, fb:R.fb});
   const cands = ev.cands.sort((a,b) => (b.urgent?1:0)-(a.urgent?1:0) || b.sev-a.sev || (b.amt||0)-(a.amt||0));
-  S.report = {dev, emaDb, cands, spl: room().offset == null ? null : emaDb + room().offset};
+  S.report = {dev, emaDb, cands, rel: avg.map(x=>x-r0), spl: room().offset == null ? null : emaDb + room().offset};
   renderReport(S.report);
 }
 function renderReport(rp){
+  const pv0 = S.prevReport;
+  rp.cands.forEach(c => {
+    if (!pv0 || !c.id.startsWith('tone-')) return;
+    const k = c.id.slice(5,-1);
+    if (pv0.cands.some(x => x.id === c.id) && Math.abs(rp.dev[k]) > Math.abs(pv0.dev[k]) - .8) {
+      c.title += ': no change seen';
+      c.steps = ['The app cannot see any change from your adjustments, so more adjusting will not help.','Please stop changing this for now. More cuts or boosts can make the sound worse.','If it sounds right to your ears, tap “It sounds right to me” below. The app will then use this sound as its target.','The phone mic and the room can hide small changes. A cable from the desk into a USB interface gives a more reliable reading.'];
+      c.check = ''; c.why = (c.why||'') + ' The same problem was found in the last check and the measurement did not improve, so the app stops repeating the same advice.';
+    }
+  });
   const list = rp.cands.slice(0,3);
   if (!list.length) {
     $('#tips').innerHTML = '<div class="tip fixed"><b>✓ Nothing to fix. It sounds good.</b></div><button class="primary wide" id="againInline">⟳ Check again</button>';
@@ -593,6 +603,8 @@ function renderReport(rp){
       + '<button class="primary wide" id="againInline">⟳ I’ve made the change, check again</button>';
     setHero(list.some(t=>t.sev===2)?'bad':'warn', list.length===1?'1 thing to fix':list.length+' things to fix', 'Do Fix 1 first, then tap Check again. These steps stay put.');
   }
+  $('#tips').insertAdjacentHTML('beforeend','<button class="wide" id="useTarget">★ It sounds right to me: use this as the target</button>');
+  $('#useTarget').onclick = () => { room().refs[store.mode] = rp.rel.map(x=>+x.toFixed(2)); save(); refChip(); S.prevReport = null; toast('Saved. The app will now compare against this sound.'); resetAnalysis(); };
   $('#againInline').onclick = checkAgain;
   /* what changed */
   let h = '';
@@ -609,6 +621,7 @@ function renderReport(rp){
     const sum = !lines.length ? 'Everything is within target.' : worse ? 'Something got worse. Undo your last change and check again.' : better ? 'That helped. Keep going with the next fix if there is one.' : 'No clear change. Make sure the channel you adjusted was playing in both checks and the phone did not move. A 1–2 dB change on one channel is small and may not show.';
     h += `<div class="box"><b>What changed since the last check</b>${lines.join('')}<div class="note">${sum}</div></div>`;
   }
+  if (!(room().refs && room().refs[store.mode])) h += '<div class="box"><b>Not tuned to this phone and room yet</b><div class="note">The standard targets assume a professional measurement mic. A phone mic and your room read differently, so the app can be “wrong” in the same way every time. When the sound is right to your ears, tap “It sounds right to me” above. After that, the advice is based on your room.</div></div>';
   if (S.procWarn) h += `<div class="box"><div class="note">${esc(S.procWarn)}</div></div>`;
   $('#changes').innerHTML = h;
 }
