@@ -73,6 +73,7 @@ dialog label{display:block;margin:12px 0 4px;color:var(--mut);font-size:14px}
 dialog select,dialog input{width:100%}
 dialog .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
 dialog ol{padding-left:20px;margin:8px 0}dialog li{margin:6px 0}
+#toneBox label{display:flex;justify-content:space-between;margin:8px 0 0}#toneBox input{padding:0;min-height:36px}
 dialog small{color:var(--mut);display:block;margin-top:10px}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%}
 #toast.show{opacity:1}
@@ -94,7 +95,7 @@ dialog small{color:var(--mut);display:block;margin-top:10px}
   </header>
 
   <section id="hero" class="hero"><div id="heroTitle">Tap “Start listening”</div><div id="heroSub">Advice only. You stay in control of the desk.</div><div id="progress"><i></i></div></section>
-  <button id="placeBtn" class="ghost" style="margin-top:10px">📍 Where do I put the phone?</button>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button id="startPtBtn" class="ghost">🎚 Starting settings</button><button id="placeBtn" class="ghost">📍 Where do I put the phone?</button></div>
 
   <h2>Your fixes <span id="refChip" class="chip" style="text-transform:none;letter-spacing:0"></span></h2>
   <div id="tips"><div class="none">Tap “Start listening”. The app listens for 10 seconds, then shows your fixes. They stay on screen until you tap “Check again”.</div></div>
@@ -115,6 +116,12 @@ dialog small{color:var(--mut);display:block;margin-top:10px}
 </div>
 <div id="toast"></div>
 <div id="alert"></div>
+<dialog id="startPtDlg">
+  <h3 id="startPtTitle">Starting settings</h3>
+  <div id="startPtBody"></div>
+  <small>These are starting points, not rules. Your room and equipment will change them. Set them, then let the app fine-tune, and tap “It sounds right to me” once it is right.</small>
+  <div class="btns"><button id="startPtClose" class="primary">Got it</button></div>
+</dialog>
 <dialog id="placeDlg">
   <h3>Where to put the phone</h3>
   <ol>
@@ -135,6 +142,10 @@ dialog small{color:var(--mut);display:block;margin-top:10px}
   <select id="dev"></select>
   <label for="rname">Room name</label>
   <input type="text" id="rname">
+  <label for="tonePre">Tune the sound target for this room (applies to the current mode)</label>
+  <select id="tonePre"><option value="standard">Standard</option><option value="phone">Phone mic (reads less bass)</option><option value="small">Small, boomy room</option><option value="large">Large, echoey room</option><option value="custom">Custom (use the sliders)</option></select>
+  <div id="toneBox"></div>
+  <small>These shift what the app expects to hear. They are rough guesses. “It sounds right to me” is more accurate and replaces them.</small>
   <label for="desk">Desk in this room (so the steps match your buttons)</label>
   <select id="desk"><option value="m32">Midas M32</option><option value="other">Other desk (DiGiCo etc.)</option></select>
   <label for="limit">Loudness limit for this room (dB SPL)</label>
@@ -225,7 +236,7 @@ function setCard(k, st, v, d){ const c=$('#c_'+k); c.className='card '+st; c.que
 let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),3200); }
 
 function fillRooms(){ $('#room').innerHTML = store.rooms.map((r,i)=>`<option value="${i}">${r.name.replace(/</g,'&lt;')}</option>`).join(''); $('#room').value = store.room; }
-function fillMode(){ document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on', b.dataset.m===store.mode)); }
+function fillMode(){ document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on', b.dataset.m===store.mode)); const sb=document.querySelector('#startPtBtn'); if (sb) sb.textContent = '🎚 '+(store.mode==='sermon'?'Sermon':'Worship')+' starting settings'; }
 function refChip(){ const has = room().refs && room().refs[store.mode]; const c=$('#refChip'); c.textContent = has ? '★ using this room’s saved sound' : 'using standard targets'; c.classList.toggle('on', !!has); }
 fillRooms(); fillMode(); refChip();
 $('#room').onchange = e => { store.room = +e.target.value; save(); S.report = null; S.prevReport = null; resetAnalysis(); refChip(); };
@@ -368,8 +379,13 @@ function setScenario(s){
 }
 
 /* ---------- analysis loop ---------- */
+const TONE_PRE = {standard:{low:0,mud:0,pres:0,air:0}, phone:{low:-4,mud:0,pres:0,air:0}, small:{low:3,mud:2,pres:0,air:0}, large:{low:0,mud:1,pres:-2,air:-2}};
+const TONE_LABEL = {low:'Bass', mud:'Warmth (low-mid)', pres:'Clarity', air:'Sparkle'};
+const toneOf = () => (room().tone && room().tone[store.mode]) || TONE_PRE.standard;
 function targetRel(){
-  const raw = (room().refs && room().refs[store.mode]) || TARGET[store.mode];
+  const ref = room().refs && room().refs[store.mode];
+  const raw = ref ? ref.slice() : TARGET[store.mode].slice();
+  if (!ref) { const t = toneOf(); for (const k of Object.keys(REGIONS)) { const [a,b] = REGIONS[k]; for (let i=a;i<=b;i++) raw[i] += (t[k]||0); } }
   const r = mean(raw.slice(11,16)); return raw.map(x=>x-r);
 }
 function frame(now){
@@ -676,7 +692,39 @@ window.addEventListener('resize', draw);
 
 /* ---------- buttons, dialogs ---------- */
 const dlg = id => $(id);
-$('#gear').onclick = () => { listDevices(); $('#rname').value = room().name; $('#limit').value = room().limit || 100; $('#desk').value = roomDesk(); dlg('#settings').showModal(); };
+function fillTone(){
+  const t = toneOf(); const pre = Object.keys(TONE_PRE).find(k => Object.keys(REGIONS).every(r => TONE_PRE[k][r] === (t[r]||0)));
+  $('#tonePre').value = pre || 'custom';
+  $('#toneBox').innerHTML = Object.keys(TONE_LABEL).map(k => `<label for="tn_${k}"><span>${TONE_LABEL[k]}</span><span id="tv_${k}">${(t[k]||0)>0?'+':''}${t[k]||0} dB</span></label><input type="range" id="tn_${k}" min="-6" max="6" step="1" value="${t[k]||0}">`).join('');
+  Object.keys(TONE_LABEL).forEach(k => $('#tn_'+k).oninput = () => {
+    const v = {}; Object.keys(TONE_LABEL).forEach(x => v[x] = +$('#tn_'+x).value);
+    room().tone = room().tone || {}; room().tone[store.mode] = v; save();
+    Object.keys(v).forEach(x => $('#tv_'+x).textContent = (v[x]>0?'+':'')+v[x]+' dB'); fillToneSelect();
+  });
+}
+function fillToneSelect(){ const t = toneOf(); const pre = Object.keys(TONE_PRE).find(k => Object.keys(REGIONS).every(r => TONE_PRE[k][r] === (t[r]||0))); $('#tonePre').value = pre || 'custom'; }
+$('#tonePre').onchange = e => { if (e.target.value === 'custom') return; room().tone = room().tone || {}; room().tone[store.mode] = {...TONE_PRE[e.target.value]}; save(); fillTone(); toast('Applies from the next check.'); };
+const START = {
+  sermon:['Sermon: good starting settings','On the speaker’s mic channel, before you listen:',[
+    '<b>Gain:</b> while the speaker talks normally, set the channel gain so the loudest words reach about −12 to −6 dB on the channel meter. Never into the red.',
+    '<b>Low cut (high-pass):</b> ON at 100 Hz (lapel or headset: 120 Hz). On the M32: press LOW CUT and set the knob to 100 Hz.',
+    '<b>EQ, remove boominess:</b> LO MID band at 300 Hz, gain −2 dB. Only if it sounds boomy or boxy.',
+    '<b>EQ, clarity:</b> HI MID band at 3 kHz, gain +2 dB. Never above +4 dB, because more can cause feedback.',
+    '<b>Compressor (optional):</b> gentle, about 3:1, so loud words are reduced by roughly 3–6 dB.',
+    '<b>Faders:</b> channel fader near 0 dB, then bring the MAIN fader up until it is comfortable. Aim for about 75–85 dB at the audience (use Calibrate loudness).',
+    '<b>Switch off or mute</b> every mic that is not being used. This is the best protection against feedback.']],
+  worship:['Worship: good starting settings','Set these before the band plays:',[
+    '<b>Gain:</b> loudest parts around −12 to −6 dB on every channel meter. Never into the red.',
+    '<b>Low cut:</b> vocals 100 Hz, acoustic guitar 80–100 Hz, keys 60–80 Hz, overheads and cymbals 150–200 Hz. Leave kick and bass guitar off, or very low (30–40 Hz).',
+    '<b>Remove mud:</b> on guitars, keys and vocals, LO MID at 300 Hz, gain −2 dB if needed.',
+    '<b>Lead vocal clarity:</b> HI MID at 3–4 kHz, gain +2 dB.',
+    '<b>Sparkle:</b> only if it sounds dull, HIGH band at 8–10 kHz, gain +1 to +2 dB on the lead vocal or the main mix.',
+    '<b>Balance:</b> lead vocal clearly on top. Kick and bass felt but not boomy. Turn down anything that fights the vocal.',
+    '<b>Main level:</b> comfortable at about 80–95 dB at the audience. Set your room’s limit in Settings.']]
+};
+function showStart(){ const [t,i,l] = START[store.mode]; $('#startPtTitle').textContent = t; $('#startPtBody').innerHTML = `<p>${i}</p><ol>${l.map(x=>`<li>${x}</li>`).join('')}</ol>`; $('#startPtDlg').showModal(); }
+$('#startPtBtn').onclick = showStart; $('#startPtClose').onclick = () => $('#startPtDlg').close();
+$('#gear').onclick = () => { fillTone(); listDevices(); $('#rname').value = room().name; $('#limit').value = room().limit || 100; $('#desk').value = roomDesk(); dlg('#settings').showModal(); };
 $('#closeSet').onclick = () => {
   room().name = $('#rname').value.trim() || room().name; room().limit = clamp(+$('#limit').value || 100, 70, 120); room().desk = $('#desk').value;
   const nd = $('#dev').value; const changed = nd !== (store.device||''); store.device = nd; save(); fillRooms(); dlg('#settings').close();
