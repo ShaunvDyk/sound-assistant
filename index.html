@@ -464,17 +464,17 @@ function setHero(st, title, sub){ $('#hero').className = 'hero '+st; $('#heroTit
 /* ----- plain-language fixes ----- */
 const roomDesk = () => room().desk || 'other';
 function eqSteps(band, freq, dir, n, where){
-  const dn = dir==='cut' ? 'DOWN' : 'UP';
+  const dn = dir==='cut' ? 'DOWN' : 'UP', sg = dir==='cut' ? '−' : '+', meaning = dir==='cut' ? 'minus = a cut' : 'plus = a boost';
   return roomDesk()==='m32' ? [
     `Press the SELECT button for ${where}.`,
     `In the EQ section make sure EQ is switched on, then press ${band.m32} so it lights up.`,
     `Turn the FREQ knob until the screen shows about ${freq}.`,
-    `Turn the GAIN knob ${dn} by about ${n} dB.`
+    `Turn the GAIN knob ${dn} until the screen shows ${sg}${n} dB (${meaning}).`
   ] : [
     `Select ${where}.`,
     `Open its EQ on the screen and make sure the EQ is switched on.`,
     `Pick a band and set its frequency to about ${freq}.`,
-    `Turn that band’s gain ${dn} by about ${n} dB.`
+    `Set that band’s gain to ${sg}${n} dB (${meaning}). Turn the gain knob ${dn}.`
   ];
 }
 function hpfSteps(hz){
@@ -486,21 +486,21 @@ function hpfSteps(hz){
     `Switch the high-pass filter (low cut) ON and set it to about ${hz} Hz.`
   ];
 }
-const CHECK_TONE = 'Then tap Check again. If it still needs fixing, go another 1–2 dB (never more than 6 dB in total).';
+const CHECK_TONE = 'Then tap Check again. If it still needs fixing, go a little further (for example from −3 to −5 dB). Never go below −6 dB for a cut, or above +4 dB for a boost.';
 function fixFor(k, pos, absDev, mode, sev){
   const n = clamp(Math.round(absDev*.6), 2, 5), sermon = mode === 'sermon';
   const busy = sermon ? 'the speaker’s microphone channel' : 'the busiest channel (acoustic guitar, keys or the main vocal), or the main LR mix on the far right';
   const loud = sermon ? 'the speaker’s microphone channel' : 'the channel that sounds brightest (overheads/cymbals, electric guitar or the lead vocal)';
   const F = {
     'low+': sermon ? {title:'Rumble or boom in the voice', steps:hpfSteps(120), check:'Then tap Check again.'}
-                   : {title:'Too much bass: it sounds boomy', steps:['Pull the bass guitar fader down about 2 dB.','If it is still boomy, pull the kick drum down about 2 dB.','Check the subs are not turned up too high on the amplifier or speaker processor.'], check:CHECK_TONE},
+                   : {title:'Too much bass: it sounds boomy', steps:['Pull the bass guitar fader down about 2 dB (a move of −2 on the fader scale).','If it is still boomy, pull the kick drum down about 2 dB (−2).','Check the subs are not turned up too high on the amplifier or speaker processor.'], check:CHECK_TONE},
     'low+n': 0,
     'low-': sermon ? {title:'Voice may sound thin', steps:hpfSteps(80), check:'Then tap Check again and listen to how the voice sounds.'}
-                   : {title:'Weak low end', steps:['Push the kick drum fader up about 2 dB.','Then push the bass guitar fader up about 2 dB.','Check the subs are switched on and not muted.'], check:CHECK_TONE},
+                   : {title:'Weak low end', steps:['Push the kick drum fader up about 2 dB (+2 on the fader scale).','Then push the bass guitar fader up about 2 dB (+2).','Check the subs are switched on and not muted.'], check:CHECK_TONE},
     'mud+': {title:'Muddy: too much low-mid', steps:eqSteps({m32:'LO MID'}, '300 Hz', 'cut', n, busy), check:CHECK_TONE},
     'mud-': {title:'Thin or hollow sound', steps:eqSteps({m32:'LO MID'}, '300 Hz', 'boost', Math.min(n,3), sermon?'the speaker’s microphone channel':'the main vocal or keys channel'), check:CHECK_TONE},
     'pres+': {title:'Harsh or piercing', steps:eqSteps({m32:'HI MID'}, '3 kHz', 'cut', n, loud), check:CHECK_TONE},
-    'pres-': {title: sermon ? 'Speech may be hard to follow' : 'Dull: words are hard to make out', steps:eqSteps({m32:'HI MID'}, '3.5 kHz', 'boost', Math.min(n,3), sermon?'the speaker’s microphone channel':'the lead vocal channel').concat(['Do not boost more than 4 dB: more gain here can bring feedback.']), check:CHECK_TONE},
+    'pres-': {title: sermon ? 'Speech may be hard to follow' : 'Dull: words are hard to make out', steps:eqSteps({m32:'HI MID'}, '3.5 kHz', 'boost', Math.min(n,3), sermon?'the speaker’s microphone channel':'the lead vocal channel').concat(['Do not go above +4 dB: more boost here can bring feedback.']), check:CHECK_TONE},
     'air+': {title:'Too much hiss or sizzle', steps:eqSteps({m32:'HIGH'}, '8 kHz', 'cut', Math.min(n,4), loud), check:CHECK_TONE},
     'air-': {title:'Lacks sparkle', steps:eqSteps({m32:'HIGH'}, '8 kHz', 'boost', Math.min(n,3), sermon?'the speaker’s microphone channel':'the lead vocal channel, or the main LR mix'), check:CHECK_TONE}
   };
@@ -536,9 +536,9 @@ function evaluate(inp){
   else if (off == null) cards.push(['loud','', Math.round(emaDb)+' dB','Not calibrated: tap Calibrate']);
   else {
     const spl = emaDb + off; let st = 'ok', lab = 'In range';
-    if (spl > limit) { st='bad'; lab='Too loud'; const n=Math.max(2,Math.round(spl-R.hi)); add({id:'loud-bad',sev:2,amt:n,title:'Too loud',steps:['Pull the MAIN (master) fader down by about '+n+' dB.','Do it in small steps.'],check:'Tap Check again. The Loudness light should turn green.',why:'Estimated '+Math.round(spl)+' dB SPL against the limit of '+limit+' dB set for this room.'}); }
-    else if (spl > R.hi) { st='warn'; lab='Loud'; add({id:'loud-hi',sev:1,title:'Getting loud',steps:['Pull the MAIN (master) fader down by 1–3 dB if people look uncomfortable.'],check:'Tap Check again afterwards.',why:'Estimated '+Math.round(spl)+' dB SPL. The comfortable range for '+(mode==='sermon'?'speaking':'worship')+' is about '+R.lo+'–'+R.hi+' dB.'}); }
-    else if (spl < R.lo) { st='warn'; lab='Quiet'; add({id:'loud-lo',sev:1,title:'Quite quiet for this mode',steps:['If people at the back cannot hear, push the MAIN (master) fader up by 1–3 dB.'],check:'Tap Check again afterwards.',why:'Estimated '+Math.round(spl)+' dB SPL. The usual range here is '+R.lo+'–'+R.hi+' dB.'}); }
+    if (spl > limit) { st='bad'; lab='Too loud'; const n=Math.max(2,Math.round(spl-R.hi)); add({id:'loud-bad',sev:2,amt:n,title:'Too loud',steps:['Pull the MAIN (master) fader down by about '+n+' dB (a move of −'+n+' on the fader scale).','Do it in small steps.'],check:'Tap Check again. The Loudness light should turn green.',why:'Estimated '+Math.round(spl)+' dB SPL against the limit of '+limit+' dB set for this room.'}); }
+    else if (spl > R.hi) { st='warn'; lab='Loud'; add({id:'loud-hi',sev:1,title:'Getting loud',steps:['Pull the MAIN (master) fader down by 1–3 dB (−1 to −3 on the fader scale) if people look uncomfortable.'],check:'Tap Check again afterwards.',why:'Estimated '+Math.round(spl)+' dB SPL. The comfortable range for '+(mode==='sermon'?'speaking':'worship')+' is about '+R.lo+'–'+R.hi+' dB.'}); }
+    else if (spl < R.lo) { st='warn'; lab='Quiet'; add({id:'loud-lo',sev:1,title:'Quite quiet for this mode',steps:['If people at the back cannot hear, push the MAIN (master) fader up by 1–3 dB (+1 to +3 on the fader scale).'],check:'Tap Check again afterwards.',why:'Estimated '+Math.round(spl)+' dB SPL. The usual range here is '+R.lo+'–'+R.hi+' dB.'}); }
     cards.push(['loud', st, lab, '≈ '+Math.round(spl)+' dB SPL']);
   }
   /* tone + clarity */
@@ -564,10 +564,10 @@ function evaluate(inp){
   else if (!fb) cards.push(['fb','ok','Clear','No ringing heard']);
   else if (fb.rising > 5 && fb.sec >= 1) {
     cards.push(['fb','bad','Feedback!','Building near '+fmtF(fb.freq)]);
-    add({id:'fb',sev:2,urgent:true,title:'Feedback building at about '+fmtF(fb.freq),steps:['Pull down the fader of the open microphone closest to a speaker or monitor. Do it now.','If the ringing stops, bring that fader back up slowly, only as far as it stays clean.','Then open that channel’s EQ, set a narrow band to about '+fmtF(fb.freq)+' and turn it DOWN 3–6 dB.'],check:'Tap Check again afterwards.',why:'A single tone near '+fmtF(fb.freq)+' has grown by '+fb.rising.toFixed(0)+' dB in '+fb.sec.toFixed(1)+' s.'});
+    add({id:'fb',sev:2,urgent:true,title:'Feedback building at about '+fmtF(fb.freq),steps:['Pull down the fader of the open microphone closest to a speaker or monitor. Do it now.','If the ringing stops, bring that fader back up slowly, only as far as it stays clean.','Then open that channel’s EQ, set a narrow band to about '+fmtF(fb.freq)+' and turn its gain DOWN to between −3 and −6 dB.'],check:'Tap Check again afterwards.',why:'A single tone near '+fmtF(fb.freq)+' has grown by '+fb.rising.toFixed(0)+' dB in '+fb.sec.toFixed(1)+' s.'});
   } else {
     cards.push(['fb','warn','Ringing?','Possible at '+fmtF(fb.freq)]);
-    add({id:'fb',sev:1,urgent:true,title:'Possible ringing at about '+fmtF(fb.freq),steps:['Look at which open microphone is closest to a speaker or monitor.','If the ringing grows, pull that fader down and turn a narrow EQ band at about '+fmtF(fb.freq)+' DOWN 3 dB on that channel.'],check:'If it fades away by itself, it was probably a held musical note.',why:'A steady single tone near '+fmtF(fb.freq)+' has lasted '+fb.sec.toFixed(1)+' s.'});
+    add({id:'fb',sev:1,urgent:true,title:'Possible ringing at about '+fmtF(fb.freq),steps:['Look at which open microphone is closest to a speaker or monitor.','If the ringing grows, pull that fader down and turn a narrow EQ band at about '+fmtF(fb.freq)+' DOWN to −3 dB on that channel.'],check:'If it fades away by itself, it was probably a held musical note.',why:'A steady single tone near '+fmtF(fb.freq)+' has lasted '+fb.sec.toFixed(1)+' s.'});
   }
   return {cards, cands};
 }
@@ -598,7 +598,7 @@ function renderReport(rp){
     $('#tips').innerHTML = '<div class="tip fixed"><b>✓ Nothing to fix. It sounds good.</b></div><button class="primary wide" id="againInline">⟳ Check again</button>';
     setHero('ok','Sounding good ✔','No fixes needed. Tap Check again any time.');
   } else {
-    $('#tips').innerHTML = list.map((t,i) => `<div class="tip ${t.sev===2?'bad':''}"><div class="num">FIX ${i+1}</div><b>${esc(t.title)}</b><div class="do">Do this:</div><ol>${t.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p class="chk">${esc(t.check||'')}</p><details><summary>Why am I seeing this?</summary>${esc(t.why)}</details></div>`).join('')
+    $('#tips').innerHTML = '<div class="none key">Key: <b>−</b> (minus) = turn DOWN or cut. <b>+</b> (plus) = turn UP or boost.</div>' + list.map((t,i) => `<div class="tip ${t.sev===2?'bad':''}"><div class="num">FIX ${i+1}</div><b>${esc(t.title)}</b><div class="do">Do this:</div><ol>${t.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p class="chk">${esc(t.check||'')}</p><details><summary>Why am I seeing this?</summary>${esc(t.why)}</details></div>`).join('')
       + (rp.cands.length > 3 ? `<div class="none">+${rp.cands.length-3} more. Do these first.</div>` : '')
       + '<button class="primary wide" id="againInline">⟳ I’ve made the change, check again</button>';
     setHero(list.some(t=>t.sev===2)?'bad':'warn', list.length===1?'1 thing to fix':list.length+' things to fix', 'Do Fix 1 first, then tap Check again. These steps stay put.');
